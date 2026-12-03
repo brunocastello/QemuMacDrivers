@@ -129,7 +129,7 @@ Boolean QemuVga_ModeAvailable(UInt32 index)
 	if (m->width == 0 || m->height == 0)
 		return false;
 	/* Must fit in VRAM at the deepest depth (below the cursor slot) */
-	return (UInt32)m->width * m->height * 4 <= GLOBAL.boardFBMappedSize;
+	return QemuVga_RowBytes(m->width, 32) * m->height <= GLOBAL.boardFBMappedSize;
 }
 
 static Boolean ModeLess(const struct _vMode *a, const struct _vMode *b)
