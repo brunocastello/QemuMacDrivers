@@ -56,9 +56,6 @@ struct _vMode {
 
 extern const struct _vMode qvModes[];
 extern UInt32 QemuVga_NumModeIDs(void);
-extern void QemuVga_InitPanelModes(UInt32 width, UInt32 height);
-extern void QemuVga_ModeSize(UInt32 index, UInt32 *width, UInt32 *height);
-extern UInt32 QemuVga_RowBytes(UInt32 width, UInt32 depth);
 extern Boolean QemuVga_ModeAvailable(UInt32 index);
 extern UInt32 QemuVga_NextMode(UInt32 prevIndex);
 extern UInt32 QemuVga_FindMode(UInt32 width, UInt32 height);

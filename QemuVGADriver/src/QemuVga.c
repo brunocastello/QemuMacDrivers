@@ -214,7 +214,6 @@ OSStatus QemuVga_Init(void)
 	lprintf("Current setting: %dx%dx%d\n", width, height, depth);
 
 	GLOBAL.depth = GLOBAL.bootDepth = depth;
-	QemuVga_InitPanelModes(width, height);
 	GLOBAL.numModes = QemuVga_InitModes();
 	lprintf("Number of modes: %d\n", GLOBAL.numModes);
 
@@ -349,18 +348,11 @@ OSStatus QemuVga_GetModeInfo(UInt32 index, UInt32 *width, UInt32 *height)
 {
 	if (!QemuVga_ModeAvailable(index))
 		return paramErr;
-	QemuVga_ModeSize(index, width, height);
+	if (width)
+		*width = qvModes[index].width;
+	if (height)
+		*height = qvModes[index].height;
 	return noErr;
-}
-
-/*
- * Bytes per framebuffer row: ATI cards (and the Mac OS X accelerators that
- * blit to the screen) need a pitch that is a multiple of 64 bytes, which a
- * width like 1512 at 32 bpp is not. The row is padded, the mode is not.
- */
-UInt32 QemuVga_RowBytes(UInt32 width, UInt32 depth)
-{
-	return (width * ((depth + 7) / 8) + 63) & ~63UL;
 }
 
 OSStatus QemuVga_GetModePages(UInt32 index, UInt32 depth,
@@ -370,8 +362,9 @@ OSStatus QemuVga_GetModePages(UInt32 index, UInt32 depth,
 
 	if (!QemuVga_ModeAvailable(index))
 		return paramErr;
-	QemuVga_ModeSize(index, &width, &height);
-	pBytes = QemuVga_RowBytes(width, depth) * height;
+	width = qvModes[index].width;
+	height = qvModes[index].height;
+	pBytes = width * ((depth + 7) / 8) * height;
 	if (pageSize)
 		*pageSize = pBytes;
 	if (pageCount) {
@@ -391,7 +384,8 @@ OSStatus QemuVga_SetMode(UInt32 mode, UInt32 depth, UInt32 page)
 	if (!QemuVga_ModeAvailable(mode))
 		return paramErr;
 	
-	QemuVga_ModeSize(mode, &width, &height);
+	width = qvModes[mode].width;
+	height = qvModes[mode].height;
 	QemuVga_GetModePages(mode, depth, &pageSize, &numPages);
 	lprintf("Set Mode: %dx%dx%d has %d pages\n", width, height, depth, numPages);
 	if (page >= numPages)
@@ -402,7 +396,7 @@ OSStatus QemuVga_SetMode(UInt32 mode, UInt32 depth, UInt32 page)
 	DispiWriteW(VBE_DISPI_INDEX_XRES,        width);
 	DispiWriteW(VBE_DISPI_INDEX_YRES,        height);
 	DispiWriteW(VBE_DISPI_INDEX_BANK,        0);
-	DispiWriteW(VBE_DISPI_INDEX_VIRT_WIDTH,  QemuVga_RowBytes(width, depth) / ((depth + 7) / 8));
+	DispiWriteW(VBE_DISPI_INDEX_VIRT_WIDTH,  width);
 	DispiWriteW(VBE_DISPI_INDEX_VIRT_HEIGHT, height * numPages);
 	DispiWriteW(VBE_DISPI_INDEX_X_OFFSET,    0);
 	DispiWriteW(VBE_DISPI_INDEX_Y_OFFSET,    height * page);
